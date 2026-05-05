@@ -1,24 +1,20 @@
 {
-    "manifest_version": 3,
-    "name": "Desk Filter Optimazer",
-    "version": "1.0",
-    "description": "This is a extension that provide new filters to apply in human atendiment tickets list in a Blip Desk website.",
-    "background": {
-        "service_worker": "background.js"
-    },
-    "permissions": [],
-    "host_permissions": [
-        "https://sustentacao-digitalbot-pgfht.http.msging.net/*"
-    ],
-    "content_scripts": [
-        {
-            "matches": [
-                "https://*.desk.blip.ai/*"
-            ],
-            "js": [
-                "content.js"
-            ],
-            "run_at": "document_idle"
-        }
-    ]
+  "manifest_version": 3,
+  "name": "Desk Filter Optimazer",
+  "version": "1.0",
+  "description": "This is a extension that provide new filters to apply in human atendiment tickets list in a Blip Desk website.",
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [],
+  "host_permissions": [
+    "https://sustentacao-digitalbot-pgfht.http.msging.net/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["https://*.desk.blip.ai/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
 }

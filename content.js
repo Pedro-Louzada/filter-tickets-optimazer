@@ -193,11 +193,21 @@
   function fetchContactsHistory(tickets) {
     if (!tickets.length) return Promise.resolve();
 
+    const hostName = JSON.parse(sessionStorage.getItem("apc_user"))[
+      "_hostname"
+    ];
+
+    const apcUser = hostName.split(".desk.blip.ai")[0];
+
     return new Promise((resolve) => {
       chrome.runtime.sendMessage(
         {
           type: "fetchContactsHistory",
-          params: { activeTickets: tickets },
+          params: {
+            activeTickets: tickets,
+            apcUser,
+            attendantEmail: localStorage.getItem(STORAGE_ATENDANT_EMAIL_FIELD),
+          },
         },
         (response) => {
           packHistoryInCache(response);
@@ -208,11 +218,20 @@
   }
 
   function fetchTicketsByAgent(attendantEmail) {
+    const hostName = JSON.parse(sessionStorage.getItem("apc_user"))[
+      "_hostname"
+    ];
+
+    const apcUser = hostName.split(".desk.blip.ai")[0];
+
     return new Promise((resolve) => {
       chrome.runtime.sendMessage(
         {
           type: "fetchTicketsByAgent",
-          params: { attendantEmail },
+          params: {
+            attendantEmail,
+            apcUser,
+          },
         },
         (response) => {
           resolve(response ?? null);
@@ -226,11 +245,20 @@
 
     if (!attendantEmail) return Promise.resolve();
 
+    const hostName = JSON.parse(sessionStorage.getItem("apc_user"))[
+      "_hostname"
+    ];
+
+    const apcUser = hostName.split(".desk.blip.ai")[0];
+
     return new Promise((resolve) => {
       chrome.runtime.sendMessage(
         {
           type: "fetchClosedTicketHistoryByAgent",
-          params: { attendantEmail },
+          params: {
+            attendantEmail,
+            apcUser,
+          },
         },
         (response) => {
           packAgentClosedTicketHistoryInCache(response);
@@ -441,65 +469,67 @@
     if (_sidebarContentObserver) _sidebarContentObserver.disconnect();
 
     try {
-    // Limpa os possíveis tickets que já poderiam estar tageados
-    document.querySelectorAll("." + MARKER_CLASS).forEach((el) => el.remove());
+      // Limpa os possíveis tickets que já poderiam estar tageados
+      document
+        .querySelectorAll("." + MARKER_CLASS)
+        .forEach((el) => el.remove());
 
-    console.log("[ext-markers] applyTicketMarkers called — matched IDs:", [
-      ...keywordMatchedTicketIds,
-    ]);
+      console.log("[ext-markers] applyTicketMarkers called — matched IDs:", [
+        ...keywordMatchedTicketIds,
+      ]);
 
-    if (!keywordMatchedTicketIds.size) {
-      console.log("[ext-markers] no matched IDs, skipping");
-      return;
-    }
-
-    const sidebar = document.querySelector(CONTACT_DETAILS_SIDEBAR_SELECTOR);
-
-    console.log("[ext-markers] sidebar element:", sidebar);
-
-    if (!sidebar) return;
-
-    const papers = sidebar.querySelectorAll("bds-paper");
-    console.log("[ext-markers] bds-paper count:", papers.length);
-
-    for (const paper of papers) {
-      const headerRow = paper.firstElementChild;
-      if (!headerRow) {
-        console.log("[ext-markers] paper has no firstElementChild, skipping");
-        continue;
+      if (!keywordMatchedTicketIds.size) {
+        console.log("[ext-markers] no matched IDs, skipping");
+        return;
       }
 
-      const typos = headerRow.querySelectorAll(":scope > bds-typo");
-      console.log(
-        "[ext-markers] typos in headerRow:",
-        typos.length,
-        "— texts:",
-        [...typos].map((t) => t.textContent?.trim()),
-      );
-      if (typos.length < 2) continue;
+      const sidebar = document.querySelector(CONTACT_DETAILS_SIDEBAR_SELECTOR);
 
-      const seqText = typos[1]?.textContent?.trim() ?? "";
-      const match = seqText.match(/#(\d+)/);
-      console.log(
-        "[ext-markers] seqText:",
-        seqText,
-        "— parsed ID:",
-        match?.[1],
-      );
-      if (!match) continue;
+      console.log("[ext-markers] sidebar element:", sidebar);
 
-      const isMatch = keywordMatchedTicketIds.has(match[1]);
-      console.log(
-        "[ext-markers] ticket #" + match[1] + " in matched set:",
-        isMatch,
-      );
-      if (!isMatch) continue;
-      if (headerRow.querySelector("." + MARKER_CLASS)) continue;
+      if (!sidebar) return;
 
-      const badge = document.createElement("div");
-      badge.classList.add(MARKER_CLASS);
-      badge.textContent = "match";
-      badge.style.cssText = `
+      const papers = sidebar.querySelectorAll("bds-paper");
+      console.log("[ext-markers] bds-paper count:", papers.length);
+
+      for (const paper of papers) {
+        const headerRow = paper.firstElementChild;
+        if (!headerRow) {
+          console.log("[ext-markers] paper has no firstElementChild, skipping");
+          continue;
+        }
+
+        const typos = headerRow.querySelectorAll(":scope > bds-typo");
+        console.log(
+          "[ext-markers] typos in headerRow:",
+          typos.length,
+          "— texts:",
+          [...typos].map((t) => t.textContent?.trim()),
+        );
+        if (typos.length < 2) continue;
+
+        const seqText = typos[1]?.textContent?.trim() ?? "";
+        const match = seqText.match(/#(\d+)/);
+        console.log(
+          "[ext-markers] seqText:",
+          seqText,
+          "— parsed ID:",
+          match?.[1],
+        );
+        if (!match) continue;
+
+        const isMatch = keywordMatchedTicketIds.has(match[1]);
+        console.log(
+          "[ext-markers] ticket #" + match[1] + " in matched set:",
+          isMatch,
+        );
+        if (!isMatch) continue;
+        if (headerRow.querySelector("." + MARKER_CLASS)) continue;
+
+        const badge = document.createElement("div");
+        badge.classList.add(MARKER_CLASS);
+        badge.textContent = "match";
+        badge.style.cssText = `
                 margin-left: auto;
                 padding: 2px 10px;
                 border: 1.5px solid #3ab648;
@@ -512,15 +542,18 @@
                 align-self: center;
             `;
 
-      headerRow.style.display = "flex";
-      headerRow.style.alignItems = "center";
+        headerRow.style.display = "flex";
+        headerRow.style.alignItems = "center";
 
-      headerRow.appendChild(badge);
-      console.log("[ext-markers] badge injected on ticket #" + match[1]);
-    }
+        headerRow.appendChild(badge);
+        console.log("[ext-markers] badge injected on ticket #" + match[1]);
+      }
     } finally {
       if (_trackedSidebar && _sidebarContentObserver) {
-        _sidebarContentObserver.observe(_trackedSidebar, { childList: true, subtree: true });
+        _sidebarContentObserver.observe(_trackedSidebar, {
+          childList: true,
+          subtree: true,
+        });
       }
     }
   }
@@ -766,7 +799,9 @@
         const reattachSidebarObserver = () => {
           clearTimeout(_sidebarCheckTimeout);
           _sidebarCheckTimeout = setTimeout(() => {
-            const sidebar = document.querySelector(CONTACT_DETAILS_SIDEBAR_SELECTOR);
+            const sidebar = document.querySelector(
+              CONTACT_DETAILS_SIDEBAR_SELECTOR,
+            );
             if (sidebar === _trackedSidebar) return;
 
             if (_sidebarContentObserver) _sidebarContentObserver.disconnect();
@@ -774,13 +809,18 @@
 
             if (!sidebar) return;
 
-            _sidebarContentObserver = new MutationObserver(() => applyTicketMarkers());
+            _sidebarContentObserver = new MutationObserver(() =>
+              applyTicketMarkers(),
+            );
             applyTicketMarkers(); // disconnects observer, injects badges, reconnects via finally
           }, 100);
         };
 
         const sidebarWatcher = new MutationObserver(reattachSidebarObserver);
-        sidebarWatcher.observe(document.body, { childList: true, subtree: true });
+        sidebarWatcher.observe(document.body, {
+          childList: true,
+          subtree: true,
+        });
         reattachSidebarObserver();
 
         const observer = new MutationObserver(() => {
