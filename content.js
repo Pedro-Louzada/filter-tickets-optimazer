@@ -308,6 +308,7 @@
       );
 
       if (uncachedTickets.length) await fetchContactsHistory(uncachedTickets);
+      else packHistoryInCache(null); // re-link stale element refs after React re-render
     } finally {
       // Sempre liberamos a flag, mesmo em caso de erro, para não travar permanentemente.
       historyBuildInProgress = false;
